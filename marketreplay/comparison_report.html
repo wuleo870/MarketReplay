@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engine comparison · MarketReplay</title>
+<style>
+:root{--ink:#122938;--muted:#4c626e;--green:#02786f;--line:#dce5e7}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f3f6f6;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--ink);color:white}header div,main{width:min(1060px,93%);margin:auto}
+header div,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header div{height:64px;font-weight:700;font-size:19px;letter-spacing:-.6px}
+header small{font-size:12px;letter-spacing:1px;font-weight:500;margin-left:auto;color:#c4dadf}
+main{padding:32px 0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(29px,4vw,44px);letter-spacing:-1.5px;line-height:1.2;margin:6px 0}
+h2{font-size:22px;letter-spacing:-.65px}p,footer{color:var(--muted);overflow-wrap:anywhere}
+.tag,thead,nav span{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+.tag{color:var(--green)}
+nav{margin:22px 0}
+button,select{font:inherit;font-weight:600;font-size:13px;cursor:pointer;padding:9px 14px;border-radius:7px;border:1px solid #cddadb;background:white;color:var(--ink)}
+button:hover,select:hover{border-color:var(--green)}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+section{padding:22px 26px;margin:18px 0;background:white;border:1px solid var(--line);border-radius:13px}
+.row{justify-content:space-between;margin-bottom:10px}
+section p,footer{font-size:13px;line-height:1.55}
+#guide{margin:6px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:right;padding:6px 9px;white-space:nowrap}
+thead{color:var(--muted);letter-spacing:.7px}
+thead th:nth-child(n+5){text-transform:none}
+th:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+.group{border-top:1px solid var(--line);font-size:16px}
+.group th{padding-top:14px}
+tbody tr:last-child>*{padding-bottom:14px}
+.engine{font-weight:500}
+.engine:before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;background:var(--color);border-radius:2px}
+.plot{width:36%}
+.track{background:#f0f4f6;position:relative;border-radius:3px;height:14px}
+.track i{display:block;height:100%;border-radius:3px;background:var(--color)}
+.track span{position:absolute;top:6px;border-top:3px solid var(--ink);min-width:1px}
+.track span:before,.track span:after{content:"";position:absolute;top:-6px;height:9px;border-left:2px solid var(--ink)}
+.track span:after{right:0}
+.rate{font-weight:700}.ratio{color:var(--muted)}
+footer p{margin:9px 0}footer b{color:var(--ink)}
+@media(max-width:760px){
+  section{padding:17px 14px}header small{display:none}
+  nav{gap:6px}nav span{width:100%}button{padding:7px 9px}
+  table,tbody{display:block}thead{display:none}
+  tr{display:grid;grid-template-columns:repeat(6,1fr);align-items:center;padding:8px 0;gap:4px;font-size:13px}
+  th,td,tbody tr:last-child>*{padding:0}
+  .group{display:block;width:100%}.group th{padding:5px 0 0}
+  .engine{grid-column:span 3}.rate{grid-column:span 2}
+  .plot{grid-column:1/-1;grid-row:2;width:100%}
+  .latency{grid-column:span 2;color:var(--muted);font-size:12px;text-align:left}
+  .latency:before{content:attr(data-label) " ";font-weight:600}
+  .latency:last-child{text-align:right}
+  tbody tr:last-child{padding-bottom:14px}
+}
+@media print{body{background:white;print-color-adjust:exact}tbody{break-inside:avoid}button[aria-pressed=false]{display:none}}
+</style>
+</head>
+<body>
+<header><div><svg width="31" height="28" viewBox="0 0 31 28" aria-hidden="true"><path d="M1 24H8V16H16V8H24V3H30" stroke="#79e6cd" stroke-width="4" fill="none"/><path d="M14 24H22V17H30" stroke="white" stroke-width="4" fill="none"/></svg>MarketReplay <small>ENGINE COMPARISON</small></div></header>
+<main>
+<div class="tag">Single thread · Synthetic inputs</div>
+<h1>Python and C++ matching engines</h1>
+<p id="machine"></p>
+<nav id="sizes" aria-label="Workload size"><span>Timed messages</span></nav>
+<noscript>Enable JavaScript to view the comparison.</noscript>
+<section>
+<div class="row">
+<h2>Throughput and latency</h2>
+<select id="metric" aria-label="Rate unit">
+<option value="events">All messages per second</option>
+<option value="orders">New orders per second</option>
+</select>
+</div>
+<p id="guide" aria-live="polite"></p>
+<table id="results" aria-label="Engine rates and per-message latency in microseconds">
+<thead><tr><th>Engine</th><th>Throughput</th><th id="rate"></th><th>vs Python</th><th>p50 µs</th><th>p95 µs</th><th>p99 µs</th></tr></thead>
+</table>
+<p>Each ratio divides the engine’s median rate by Python’s rate for the same workload and size. A ratio of 1× means equal throughput. Each latency column shows the median of that percentile across trials.</p>
+</section>
+<footer>
+<p><b>Rate definitions.</b> Messages include submissions, cancellations and modifications. The new order rate counts only limit and market submissions over the same elapsed time. Latency always covers all timed messages.</p>
+<p><b>Workloads.</b> Posting varies the number of occupied prices per side. FIFO and sweep consume four orders at one or four prices per complete cycle. Mixed includes submissions, size changes, repricing and cancellations.</p>
+<p id="verified"></p>
+<p id="compiler"></p>
+</footer>
+</main>
+<script type="application/json" id="data">__COMPARISON__</script>
+<script>
+const el=id=>document.getElementById(id);
+const {environment:env,results}=JSON.parse(el("data").textContent);
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const names={post8:"Post · 8 levels",post256:"Post · 256 levels",fifo:"FIFO · 1 level",sweep:"Sweep · 4 levels",mixed:"Mixed lifecycle"};
+const engines=[["python","Python","#00796f"],["cpp_map","C++ ordered map","#385bac"],["cpp_scan","C++ hash scan","#bc582c"]];
+const hw=env.machine;
+el("machine").textContent=[hw.cpu,hw.architecture,hw.os,"Python "+env.python].filter(Boolean).join("  ·  ");
+el("compiler").textContent=[env.compiler_cpp,env.flags].filter(Boolean).join(" · ");
+el("verified").textContent="Verification covered "+fmt(env.verified_events)+" messages across all sizes, including setup. Timing excludes setup.";
+let size=Math.max(...env.sizes);
+function draw(){
+  const orders=el("metric").value==="orders";
+  const rate=r=>orders?r.orders_per_second:r.events_per_second;
+  const factor=r=>r.events_per_second>0?rate(r)/r.events_per_second:0;
+  const rows=results.filter(r=>r.events===size);
+  const max=Math.max(1,...rows.map(r=>r.max_events_per_second*factor(r)));
+  const width=value=>(100*value/max)+"%";
+  const table=el("results");
+  while(table.tBodies.length)table.tBodies[0].remove();
+  el("rate").textContent=orders?"Orders/s":"Messages/s";
+  el("guide").textContent=fmt(size)+" timed messages · "+fmt(env.trials)+(env.trials===1?" trial":" trials")+" per case. Bars show median rates on a common scale. Whiskers span the trial range. Latency is in microseconds.";
+  for(const [key,name] of Object.entries(names)){
+    const group=rows.filter(r=>r.workload===key);
+    if(!group.length)continue;
+    const baseline=rate(group.find(r=>r.engine==="python"));
+    const body=table.createTBody();
+    const title=body.insertRow();
+    title.className="group";
+    const label=document.createElement("th");
+    label.colSpan=7;label.scope="rowgroup";label.textContent=name;
+    title.append(label);
+    for(const [id,engine,color] of engines){
+      const r=group.find(r=>r.engine===id);
+      const tr=body.insertRow();
+      tr.style.setProperty("--color",color);
+      const heading=document.createElement("th");
+      heading.className="engine";heading.scope="row";heading.textContent=engine;
+      tr.append(heading);
+      const cell=(cls,text)=>{
+        const td=tr.insertCell();td.className=cls;td.textContent=text;return td;
+      };
+      const low=r.min_events_per_second*factor(r),high=r.max_events_per_second*factor(r);
+      const plot=cell("plot","");
+      const range=fmt(low)+" to "+fmt(high);
+      plot.title=range;plot.setAttribute("aria-label","Trial range "+range);
+      const track=document.createElement("div");
+      track.className="track";
+      const bar=document.createElement("i"),whisker=document.createElement("span");
+      bar.style.width=width(rate(r));
+      whisker.style.left=width(low);whisker.style.width=width(high-low);
+      track.append(bar,whisker);plot.append(track);
+      cell("rate",fmt(rate(r)));
+      cell("ratio",baseline>0?(rate(r)/baseline).toFixed(2)+"×":"—");
+      for(const p of ["p50","p95","p99"]){
+        cell("latency",(r[p+"_ns"]/1000).toFixed(3)).dataset.label=p;
+      }
+    }
+  }
+  el("sizes").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",Number(b.value)===size));
+}
+for(const count of [...env.sizes].sort((a,b)=>a-b)){
+  const b=document.createElement("button");
+  b.textContent=fmt(count);b.value=count;
+  b.onclick=()=>{size=count;draw()};
+  el("sizes").append(b);
+}
+el("metric").onchange=draw;
+draw();
+</script>
+</body>
+</html>

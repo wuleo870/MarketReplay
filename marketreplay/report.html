@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liquidity &amp; execution · MarketReplay</title>
+<style>
+:root{--ink:#122938;--text:#475d6a;--rule:#d9e1e4;--buy:#007d72;--sell:#cc582f;--blue:#335dad;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f6;color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{width:min(1120px,94%);margin:auto}
+header{background:var(--ink);color:white}
+header>div,.row,.brand,.tabs,.legend{display:flex;align-items:center}
+header>div,.row{justify-content:space-between;gap:16px}
+header>div{height:67px}
+.brand{font-size:19px;font-weight:700;letter-spacing:-.6px;gap:10px}
+button{font:inherit;font-weight:600;font-size:13px;cursor:pointer;border:0;background:none;color:var(--text);padding:8px 13px;border-radius:6px}
+button:focus-visible{outline:3px solid #5299dd;outline-offset:2px}
+header button{color:white;border:1px solid #71818b;display:flex;gap:8px;align-items:center}
+header button:hover{background:#284656}
+main{padding:36px 0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(32px,4.3vw,48px);letter-spacing:-1.8px;line-height:1.18;margin:7px 0 10px}
+h2{letter-spacing:-.75px;font-size:23px;line-height:1.3}
+p,footer,details{color:var(--text)}
+.eyebrow,dt,.column{font-size:11px;color:#536a77;font-weight:700;letter-spacing:1.35px;text-transform:uppercase}
+.eyebrow{color:var(--buy)}
+.muted{color:var(--text);font-size:13px}
+.panel,dl{background:var(--paper);border:1px solid var(--rule);border-radius:13px;margin:22px 0;padding:25px 28px}
+dl{display:grid;grid-template-columns:repeat(4,1fr);padding:23px 0}
+dl>div{padding:0 26px;border-right:1px solid var(--rule)}
+dl>div:last-child{border:none}
+dd{font-size:30px;font-weight:650;letter-spacing:-1px;margin:4px 0 0;line-height:1.2}
+.tabs{background:#eef2f4;padding:4px;border-radius:8px;gap:3px;flex-shrink:0}
+.tabs button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #12293822;color:var(--ink)}
+.tabs button:hover{color:var(--blue)}
+.legend{gap:20px;font-size:13px;margin:20px 0 10px}
+.legend label{margin-left:auto;display:flex;align-items:center;gap:5px;cursor:pointer}
+input{accent-color:var(--buy);width:16px;height:16px}
+.dot:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:7px}
+.buy{--c:var(--buy)}.sell{--c:var(--sell)}
+.grid{display:grid;grid-template-columns:96px minmax(0,1fr) 118px;gap:0 15px;align-items:center;border-bottom:1px solid #e8edef;padding:9px 0}
+.grid.column{border-color:var(--rule);padding:8px 0}
+.right{text-align:right}
+.pair{display:flex;flex-direction:column;gap:5px}
+.barline{position:relative;display:grid;align-items:center;grid-template-columns:38px 1fr 70px;line-height:18px;font-size:13px;font-weight:600}
+.barline span{color:var(--c);font-size:12px}
+.bar{background:var(--c);height:10px;border-radius:0 3px 3px 0;min-width:0}
+.rate{font-size:13px;line-height:18px;font-weight:600}
+.insight{background:#f0f5fa;padding:14px 18px;border-radius:6px;color:#274668;margin:18px 0 2px;font-size:14px}
+.panel p{margin-top:6px}
+#timeline{position:relative;margin-top:14px}
+#timeline svg{width:100%;display:block;overflow:visible}
+#timeline text{font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:var(--text)}
+#timeline .axis{font-weight:650;fill:var(--ink)}
+#tip{position:absolute;background:var(--ink);color:white;padding:10px 14px;border-radius:8px;font-size:13px;pointer-events:none;top:30px;box-shadow:0 3px 16px #132c3520;max-width:195px}
+#timeline .cursor{stroke:#5c7180;stroke-dasharray:4 3}
+details{font-size:14px;padding:14px 0;border-top:1px solid var(--rule)}
+summary{color:var(--ink);cursor:pointer;font-weight:650}
+details p{margin-top:10px}
+footer{font-size:13px;overflow-wrap:anywhere;padding:16px 0}
+footer p{margin:4px 0}
+a{color:var(--blue)}
+@media(max-width:800px){
+  .row{align-items:start;flex-direction:column;gap:10px}
+  .panel{padding:20px}dl{grid-template-columns:1fr 1fr;row-gap:22px}
+  dl>div:nth-child(2){border:none}
+}
+@media(max-width:520px){
+  main,header>div{width:94%}main{padding:22px 0}
+  .panel{padding:16px 13px}h2{font-size:21px}
+  dl>div{padding:0 12px}dd{font-size:25px}
+  .grid{grid-template-columns:49px 1fr 64px;gap:0 6px}
+  .grid strong{font-size:13px}.column,dt{font-size:10px;letter-spacing:.5px}
+  .barline{grid-template-columns:29px 1fr 49px;font-size:12px}
+  .rate,.muted{font-size:12px}
+  .legend{gap:10px;flex-wrap:wrap}.legend label{margin-left:0}.tabs button{padding:7px 10px}
+}
+@media print{
+  body{background:white;font-size:12px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  header button,.tabs [aria-pressed=false],#tip{display:none}
+  main,header>div{width:100%}main{padding:14px 0}
+  dl{grid-template-columns:repeat(4,1fr)}dl>div{padding:0 12px}
+  .panel,dl{break-inside:avoid;margin:12px 0;padding:12px}
+  .grid{padding:5px 0}#history{break-before:page}
+}
+</style>
+</head>
+<body>
+<header><div>
+  <div class="brand"><svg width="31" height="28" viewBox="0 0 31 28" aria-hidden="true">
+  <path d="M1 24H8V16H16V8H24V3H30" stroke="#79e6cd" stroke-width="4" fill="none"/>
+  <path d="M14 24H22V17H30" stroke="white" stroke-width="4" fill="none"/></svg>MarketReplay</div>
+  <button onclick="window.print()"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 6V1h8v5M4 12H1V6h14v6h-3M4 9h8v6H4z"/></svg>Print report</button>
+</div></header>
+<main>
+  <div class="eyebrow" id="origin"></div>
+  <h1>Liquidity &amp; execution</h1>
+  <p id="window"></p>
+  <noscript>Open this file with JavaScript enabled to view the interactive report. The CSV files contain the same summary figures.</noscript>
+  <dl id="stats"></dl>
+  <section class="panel">
+    <div class="row">
+      <div><h2>Slippage by order size</h2>
+        <p class="muted">Simulated market orders · Cost beyond the best available price, in cents per share</p>
+      </div>
+      <div class="tabs" id="costTabs" role="group" aria-label="Slippage statistic">
+        <button data-key="mean_cents" aria-pressed="true">Mean</button>
+        <button data-key="median_cents" aria-pressed="false">Median</button>
+        <button data-key="p95_cents" aria-pressed="false">95th percentile</button>
+      </div>
+    </div>
+    <div class="legend"><span class="dot buy">Buy at asks</span><span class="dot sell">Sell at bids</span>
+      <label><input id="paired" type="checkbox">Compare only snapshots that fill both sides</label>
+    </div>
+    <div class="grid column"><span>Shares</span><span id="statTitle">Mean slippage</span><span class="right" id="cohort">Full fills</span></div>
+    <div id="costs"></div>
+    <div class="insight" id="note"></div>
+    <p class="muted" id="basis"></p>
+  </section>
+  <section class="panel" id="history">
+    <div class="row">
+      <div><h2>Liquidity over time</h2><p id="timeNote" class="muted"></p></div>
+      <div class="tabs" id="timeTabs" role="group" aria-label="Price measure">
+        <button data-key="mid_cents" aria-pressed="true">Midprice</button>
+        <button data-key="spread_cents" aria-pressed="false">Spread</button>
+      </div>
+    </div>
+    <div id="timeline"><svg role="img" id="plot" aria-label="Price and top five level imbalance over receive time"></svg><div id="tip" hidden></div></div>
+    <div class="legend"><span class="dot buy">More bid depth</span><span class="dot sell">More ask depth</span><span class="dot" style="--c:#e2e8ec">No eligible snapshot</span></div>
+    <p id="coverage" class="muted"></p>
+  </section>
+  <details open>
+    <summary>Reading the results</summary>
+    <p>The time-weighted spread holds each quote until the next event. A missing, locked or crossed quote ends the previous interval. The last event has zero duration. Depth sums up to five occupied prices on each side. Imbalance is bid depth minus ask depth, divided by their sum.</p>
+    <p>Each simulated buy consumes displayed asks in ascending order. Each sell consumes bids in descending order. Slippage measures the distance from the initial best quote to the volume-weighted fill price. Unfilled shares expire. The model omits latency, fees, replenishment, hidden liquidity and subsequent market impact.</p>
+    <p>Snapshots are equally weighted for the execution study. Results describe one token and one capture window. They are sensitive to missing observations and are not a forecast of live execution.</p>
+  </details>
+  <footer><strong>Source &amp; scope</strong><p id="source"></p><p id="token"></p></footer>
+</main>
+<script id="data" type="application/json">__REPORT_DATA__</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const {dataset,summary:s,executions,timeline} = JSON.parse(el("data").textContent);
+const fmt = (x,n=0) => x == null ? "—" : x.toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n});
+const cents = x => x == null ? "—" : fmt(x,2)+"¢";
+const clock = t => new Date(t*1000).toISOString().slice(11,19);
+const day = t => new Date(t*1000).toISOString().slice(0,10);
+el("origin").textContent = dataset.origin+" · Level 2 order book";
+el("window").textContent = day(s.first_ts)+"  ·  "+clock(s.first_ts)+" – "+
+  (day(s.first_ts)===day(s.last_ts)?"":day(s.last_ts)+" ")+clock(s.last_ts)+" UTC  ·  "+fmt(s.quote_count)+" quotes";
+for(const piece of dataset.source.split(/(https:\/\/[^,\s]+)/)){
+  if(!piece.startsWith("https://")){el("source").append(piece);continue}
+  const a=document.createElement("a");
+  a.href=piece; a.textContent=piece.includes("creativecommons.org/")?"License":"Source data";
+  el("source").append(a);
+}
+el("token").textContent = "Token "+dataset.asset_id;
+const metrics = [
+  ["Eligible snapshots", fmt(s.usable_snapshots), "of "+fmt(s.snapshots)+" observed"],
+  ["Mean spread",cents(s.time_mean_spread_cents),"Time-weighted"],
+  ["Median bid depth",fmt(s.median_bid5),"Shares · top 5 levels"],
+  ["Median ask depth",fmt(s.median_ask5),"Shares · top 5 levels"]
+];
+el("stats").innerHTML = metrics.map(([k,v,n])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd><span class="muted">'+n+'</span></div>').join("");
+function tabs(id,run){
+  const buttons=Array.from(el(id).querySelectorAll("button"));
+  buttons.forEach(b=>b.onclick=()=>{
+    buttons.forEach(x=>x.setAttribute("aria-pressed",x===b));
+    run(b.dataset.key,b.textContent);
+  });
+}
+const sizes=[...new Set(executions.map(x=>x.shares))];
+let statistic="mean_cents", statLabel="Mean";
+function costs(){
+  const paired=el("paired").checked;
+  const key=(paired?"paired_":"")+statistic, label=statLabel;
+  el("cohort").textContent=paired?"Pairs":"Full fills";
+  el("basis").textContent=paired?
+    "Each order size uses only snapshots with full fills on both sides. The right column counts those snapshots. A dash means no qualifying fills.":
+    "Slippage includes full fills only. Buy and sell averages can cover different snapshots. The right column shows the percentage filled completely.";
+  el("statTitle").textContent=label+" slippage";
+  const max=executions.reduce((m,x)=>Math.max(m,x[key]||0),0)||1;
+  el("costs").innerHTML=sizes.map(size=>{
+    const pair=executions.filter(x=>x.shares===size);
+    const bars=pair.map(x=>'<div class="barline '+x.action+'"><span>'+(x.action==="buy"?"Buy":"Sell")+'</span><div class="bar" style="width:'+100*(x[key]||0)/max+'%"></div><b class="right">'+cents(x[key])+'</b></div>').join("");
+    const rates=pair.map(x=>'<div class="rate">'+(paired?fmt(x.paired_complete):fmt(100*x.completion_rate,2)+'%')+'</div>').join("");
+    return '<div class="grid"><strong>'+fmt(size)+'</strong><div class="pair">'+bars+'</div><div class="pair right">'+rates+'</div></div>';
+  }).join("");
+}
+tabs("costTabs",(key,label)=>{ statistic=key; statLabel=label; costs() });
+el("paired").onchange=costs;
+costs();
+const largest=executions.filter(x=>x.shares===sizes.at(-1));
+const [buy,sell]=largest;
+el("note").textContent="At "+fmt(buy.shares)+" shares, "+fmt(buy.partial)+" buys and "+fmt(sell.partial)+" sells filled only partially. "+
+  (buy.paired_complete?"Across the "+fmt(buy.paired_complete)+" snapshots that filled both sides, mean slippage was "+cents(buy.paired_mean_cents)+" for buys and "+cents(sell.paired_mean_cents)+" for sells.":"No snapshot filled both sides at this size.");
+const width=timeline[0].width_seconds;
+el("timeNote").textContent="Observed snapshots · "+fmt(width)+"-second bins · Median price measure and mean depth imbalance";
+el("coverage").textContent="Valid two-sided quotes covered "+fmt(s.valid_seconds,2)+" of "+fmt(s.total_seconds,2)+" seconds. "+
+  fmt(s.missing_quotes)+" quotes lacked a side and "+fmt(s.locked_or_crossed)+" were locked or crossed.";
+let measure="mid_cents";
+function draw(){
+  const plot=el("plot"), tip=el("tip"), w=Math.max(200,plot.clientWidth), h=368;
+  const left=37, right=w-12, span=right-left;
+  const bins=Math.max(Math.ceil(s.total_seconds/width),timeline.at(-1).bin+1);
+  const step=span/bins, x=i=>left+(i+.5)*step;
+  const peak=Math.max(...timeline.map(d=>d[measure]));
+  const top=measure==="mid_cents"?100:Math.max(1,Math.ceil(peak));
+  const y=v=>189-155*v/top;
+  const byBin=new Map(timeline.map(d=>[d.bin,d]));
+  const line=(x1,y1,x2,y2,color)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'"/>';
+  const text=(x,y,t,a="start",c="")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'" class="'+c+'">'+t+'</text>';
+  let svg=text(0,15,measure==="mid_cents"?"Median midprice (¢)":"Median spread (¢)","start","axis");
+  svg+=text(0,221,"Top-five depth imbalance","start","axis");
+  for(let i=0;i<bins;i++){
+    if(!byBin.has(i)) svg+='<rect x="'+(left+i*step)+'" y="34" width="'+step+'" height="155" fill="#eff2f4"/><rect x="'+(left+i*step)+'" y="239" width="'+step+'" height="94" fill="#eff2f4"/>';
+  }
+  const ticks=measure==="mid_cents"?[0,25,50,75,100]:[0,top/2,top];
+  for(const v of ticks) svg+=line(left,y(v),right,y(v),"#dce4e8")+text(left-7,y(v)+4,v,"end");
+  for(const v of [-1,0,1]) svg+=line(left,286-47*v,right,286-47*v,v===0?"#9aafb9":"#dce4e8")+text(left-7,290-47*v,v,"end");
+  let path="";
+  for(const d of timeline){
+    const px=x(d.bin), py=y(d[measure]), v=d.imbalance5;
+    path+=(byBin.has(d.bin-1)?" L":" M")+px+" "+py;
+    svg+='<circle cx="'+px+'" cy="'+py+'" r="1.95" fill="#335dad"/>';
+    svg+='<rect x="'+(px-step*.4)+'" y="'+(286-Math.max(0,47*v))+'" width="'+step*.8+'" height="'+Math.abs(47*v)+'" fill="'+(v>0?"#007d72":"#cc582f")+'"/>';
+  }
+  svg+='<path d="'+path+'" stroke="#335dad" stroke-width="1.9" stroke-linejoin="round" fill="none"/>';
+  const marks=Math.min(bins,Math.max(1,Math.floor(span/118)));
+  for(let i=0;i<=marks;i++){
+    if(i===marks && !s.total_seconds) break;
+    svg+=text(left+span*i/marks,356,clock(s.first_ts+bins*width*i/marks),i===0?"start":i===marks?"end":"middle");
+  }
+  svg+=text(right,15,"UTC","end");
+  plot.setAttribute("viewBox","0 0 "+w+" "+h);
+  plot.innerHTML=svg+'<line id="cursor" class="cursor" y1="33" y2="333" visibility="hidden"/>';
+  function hide(){tip.hidden=true;el("cursor").setAttribute("visibility","hidden")}
+  hide();
+  plot.onpointerleave=hide;
+  plot.onpointermove=plot.onpointerdown=e=>{
+    const i=Math.floor((e.clientX-plot.getBoundingClientRect().left-left)/step);
+    if(i<0 || i>=bins) return hide();
+    const d=byBin.get(i), cursor=el("cursor");
+    cursor.setAttribute("x1",x(i));cursor.setAttribute("x2",x(i));cursor.setAttribute("visibility","visible");
+    tip.hidden=false;
+    tip.innerHTML="<b>"+clock(s.first_ts+i*width)+" UTC</b><br>"+(d?
+      fmt(d.observations)+" snapshots<br>Midprice "+cents(d.mid_cents)+"<br>Spread "+cents(d.spread_cents)+
+      "<br>Imbalance "+fmt(d.imbalance5,3)+"<br>Bid depth "+fmt(d.bid5_shares)+"<br>Ask depth "+fmt(d.ask5_shares):"No eligible snapshot");
+    tip.style.left=Math.max(0,x(i)+tip.offsetWidth+16>w?x(i)-tip.offsetWidth-12:x(i)+12)+"px";
+  };
+}
+tabs("timeTabs",key=>{measure=key;draw()});
+draw();
+window.addEventListener("resize",draw);
+window.addEventListener("beforeprint",draw);
+window.addEventListener("afterprint",draw);
+</script>
+</body>
+</html>

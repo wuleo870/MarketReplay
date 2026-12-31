@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Matching engine benchmarks · MarketReplay</title>
+<style>
+:root{--ink:#122938;--muted:#4c626e;--green:#02786f;--line:#dce5e7}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f3f6f6;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--ink);color:white}header div,main{width:min(1060px,93%);margin:auto}
+header div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header div{height:64px;font-weight:700;font-size:19px;letter-spacing:-.6px;justify-content:flex-start}
+header small{font-size:12px;letter-spacing:1px;font-weight:500;margin-left:auto;color:#c4dadf}
+main{padding:32px 0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(29px,4vw,44px);letter-spacing:-1.5px;line-height:1.2;margin:6px 0}
+h2{font-size:22px;letter-spacing:-.65px}p,footer{color:var(--muted)}
+.tag,th,label{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+.tag{color:var(--green)}
+nav{margin:22px 0;justify-content:flex-start;flex-wrap:wrap}
+button,select{font:inherit;font-weight:600;font-size:13px;cursor:pointer;padding:9px 14px;border-radius:7px;border:1px solid #cddadb;background:white;color:var(--ink)}
+button:hover,select:hover{border-color:var(--green)}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+section{padding:22px 26px;margin:18px 0;background:white;border:1px solid var(--line);border-radius:13px}
+section p,footer{font-size:13px;line-height:1.55}
+legend{color:var(--muted);font-size:13px}
+.chart{margin:20px 0}
+.case{display:grid;grid-template-columns:158px 1fr 92px;align-items:center;gap:15px;margin:12px 0}
+.case b{font-size:14px}.case strong{text-align:right;font-size:16px}
+.track{height:17px;position:relative;background:#f2f6f7;border-radius:3px}
+.track i{display:block;height:100%;background:var(--color);border-radius:3px}
+.track span{position:absolute;top:6px;border-top:4px solid var(--ink);height:5px;min-width:1px}
+.track span:before,.track span:after{content:"";position:absolute;height:11px;top:-8px;border-left:2px solid var(--ink)}
+.track span:after{right:0}
+.key{display:inline-block;width:20px;height:8px;background:var(--green);margin-right:5px}
+.key.range{background:var(--ink);height:3px;margin:0 6px 3px 16px}
+#comparison{background:#edf4fa;color:#224764;border-radius:6px;padding:12px 16px;margin-top:12px;font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap;margin:12px 0}
+th,td{padding:10px;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--muted)}th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600}
+td:last-child,th:last-child{padding-right:0}
+footer p{margin:9px 0}footer b{color:var(--ink)}
+@media(max-width:650px){
+  section{padding:17px 14px}header small{display:none}
+  .case{grid-template-columns:1fr auto;gap:5px;margin:16px 0}
+  .track{grid-column:1/-1;grid-row:2;height:14px}.track span{top:5px}
+  .row{align-items:start;flex-direction:column}
+  nav{gap:6px}nav label{width:100%}button{padding:7px 9px}
+  td,th{padding:8px}td{font-size:13px}
+}
+@media print{body{background:white;print-color-adjust:exact}section{break-inside:avoid}button[aria-pressed=false]{display:none}}
+</style>
+</head>
+<body>
+<header><div><svg width="31" height="28" viewBox="0 0 31 28" aria-hidden="true"><path d="M1 24H8V16H16V8H24V3H30" stroke="#79e6cd" stroke-width="4" fill="none"/><path d="M14 24H22V17H30" stroke="white" stroke-width="4" fill="none"/></svg>MarketReplay <small>PYTHON BENCHMARK</small></div></header>
+<main>
+<div class="tag">Single thread · Synthetic inputs</div>
+<h1>Matching engine performance</h1>
+<p id="machine"></p>
+<nav id="sizes" aria-label="Workload size"><label>Timed messages</label></nav>
+<noscript>Enable JavaScript to see the charts or read summary.csv.</noscript>
+<section>
+<div class="row">
+<h2>Throughput</h2>
+<select id="metric" aria-label="Rate unit">
+<option value="events">All messages per second</option>
+<option value="orders">New orders per second</option>
+</select>
+</div>
+<div class="chart" id="bars"></div>
+<p><i class="key"></i>Median rate <i class="key range"></i>Minimum to maximum across <span id="trials"></span></p>
+<div id="comparison"></div>
+</section>
+<section>
+<h2>Latency and memory</h2>
+<p>Latency per message in microseconds · Python allocations in MiB</p>
+<div class="scroll">
+<table><thead><tr><th>Workload</th><th>Median</th><th>p95</th><th>p99</th><th>Peak</th><th>Retained</th></tr></thead>
+<tbody id="timings"></tbody></table>
+</div>
+<p>Each percentile is the median of the trial percentiles. A separate allocation pass includes the initial book and excludes the input stream. Values below 0.01 MiB are shown as &lt;0.01.</p>
+</section>
+<footer>
+<p><b>Workloads.</b> Posting holds the initial order count at 512 and changes occupied prices per side. FIFO and sweep each consume four makers per complete cycle. Mixed includes limit orders, market orders, size changes, repricing and cancellations.</p>
+<p><b>Method.</b> Timing excludes setup and data generation. Throughput and latency use fresh books in separate passes. New orders per second counts only limit and market submissions over the full run. Message latency includes dispatch and timer overhead. These measurements describe local processing without networking.</p>
+<p id="run"></p>
+</footer>
+</main>
+<script type="application/json" id="data">__BENCHMARK__</script>
+<script>
+const {environment:env,results}=JSON.parse(document.getElementById("data").textContent);
+const el=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const memory=n=>n/1048576 < .01 ? "&lt;0.01" : (n/1048576).toFixed(2);
+const names={post8:"Post · 8 levels", post256:"Post · 256 levels", fifo:"FIFO · 1 level",sweep:"Sweep · 4 levels",mixed:"Mixed lifecycle"};
+const colors={post8:"#00796f",post256:"#00796f",fifo:"#385bac",sweep:"#385bac",mixed:"#bc582c"};
+const hw=env.machine;
+el("machine").textContent=[hw.cpu,hw.architecture,hw.os,env.implementation+" "+env.python].filter(Boolean).join("  ·  ");
+el("run").textContent="Recorded "+env.started_utc.slice(0,19).replace("T"," ")+" UTC · Seed "+env.seed+" · "+env.timer;
+el("trials").textContent=env.trials+" trial"+(env.trials===1?"":"s");
+let size=Math.max(...env.sizes);
+function draw(){
+  const byOrder=el("metric").value==="orders";
+  const rows=results.filter(r=>r.events===size);
+  const ratio=r=>byOrder?r.orders/r.events:1;
+  const rate=r=>byOrder?r.orders_per_second:r.events_per_second;
+  const max=Math.max(...rows.map(r=>r.max_events_per_second*ratio(r)));
+  const width=n=>(100*n/max)+"%";
+  el("bars").innerHTML=rows.map(r=>{
+    const low=r.min_events_per_second*ratio(r), high=r.max_events_per_second*ratio(r);
+    return '<div class="case"><b>'+names[r.workload]+'</b><div class="track" title="'+fmt(low)+' to '+fmt(high)+'"><i style="--color:'+colors[r.workload]+';width:'+width(rate(r))+'"></i><span style="left:'+width(low)+';width:'+width(high-low)+'"></span></div><strong>'+fmt(rate(r))+'</strong></div>';
+  }).join("");
+  el("timings").innerHTML=rows.map(r=>{
+    const cells=[names[r.workload], ...[r.p50_ns,r.p95_ns,r.p99_ns].map(ns=>(ns/1000).toFixed(2)), memory(r.peak_bytes),memory(r.retained_bytes)];
+    return "<tr>"+cells.map(x=>"<td>"+x+"</td>").join("")+"</tr>";
+  }).join("");
+  const lookup=Object.fromEntries(rows.map(r=>[r.workload,r]));
+  const notes=[];
+  if(lookup.post8 && lookup.post256) notes.push("Posting throughput at 8 levels was "+(rate(lookup.post8)/rate(lookup.post256)).toFixed(2)+"× the rate at 256 levels.");
+  if(lookup.fifo && lookup.sweep && size>=5) notes.push("FIFO throughput was "+(rate(lookup.fifo)/rate(lookup.sweep)).toFixed(2)+"× the four-level sweep rate.");
+  if(lookup.mixed) notes.push("The mixed stream included "+fmt(lookup.mixed.orders)+" new orders in "+fmt(size)+" messages.");
+  el("comparison").textContent=notes.join(" ");
+  el("comparison").hidden=!notes.length;
+  el("sizes").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",Number(b.value)===size));
+}
+for(const count of [...env.sizes].sort((a,b)=>a-b)){
+  const b=document.createElement("button");
+  b.textContent=fmt(count);b.value=count;
+  b.onclick=()=>{size=count;draw()};
+  el("sizes").append(b);
+}
+el("metric").onchange=draw;
+draw();
+</script>
+</body>
+</html>

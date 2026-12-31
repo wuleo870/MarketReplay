@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+.DS_Store
+
+# Local captures and replay output
+/data/
+*.duckdb
+*.duckdb.wal
+*.parquet
+
+# Local tools, credentials and build products
+.env.*
+.ruff_cache/
+.coverage
+/build/
+*.o
+*.dSYM/

@@ -1,0 +1,2 @@
+origin,asset_id,market,units_per_one,source
+historical,39540953758353365571210002457628064462142011276683976789661774341727021661957,0x733d7890c59acc26cd362451907348c3c1adba1ccb97f81c8071beb3ea1095b3,1000000,"Polymarket L2 Order Book Capture (ithiria894), https://huggingface.co/datasets/ithiria894/polymarket-l2-orderbook/tree/16f1ba8d8073d4eba275d75d71d81392d3e9e7c7/sample, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ Filtered, normalized and replayed by MarketReplay."

@@ -1,0 +1,2 @@
+quote_count,missing_quotes,locked_or_crossed,snapshots,first_ts,last_ts,total_seconds,valid_seconds,time_mean_spread_cents,event_mean_spread_cents,usable_snapshots,median_spread_cents,p95_spread_cents,median_mid_cents,median_bid5,median_ask5,mean_imbalance5
+89901,1315,67,3568,1784032550.2349014,1784032869.643049,319.40814757347107,247.53411722183228,1.4236918502803846,1.4200341169692383,3534,1.0,6.0,33.5,2202.165,1985.4850000000001,-0.0376827887227613
